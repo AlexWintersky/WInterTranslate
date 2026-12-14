@@ -1,0 +1,10 @@
+WinterTranslate | Edição Windows x64
+
+Escolha Som do computador ou Microfone em Áudio. A opção Original transcreve a fala. English gera a legenda em inglês. Para séries turcas, escolha Türkçe em Idioma falado. Use Prévia e Salvar para conferir o estilo. Alt + N inicia ou pausa. Para encerrar, escolha Sair no ícone da bandeja.
+
+O instalador converte o modelo selecionado para Windows ML. Execute-o novamente para adicionar modelos. Turbo é apenas para transcrição. Em Ritmo, use o filtro de voz Forte para reduzir legendas falsas em música. O filtro pode ignorar fala baixa. Nenhum áudio é enviado para um serviço remoto. Uma GPU dedicada compatível é usada primeiro. Sem GPU dedicada, o aplicativo pede confirmação antes de usar a CPU. Em CPU, a transcrição pode não acompanhar a fala. Se uma GPU dedicada falhar, confira o driver e tente novamente.
+
+Para remover, encerre o aplicativo, apague os atalhos WinterTranslate e a pasta %LOCALAPPDATA%\Programs\WinterTranslate. Para manter as preferências, guarde WinterTranslate.ini antes.
+
+Licenças dos modelos em Whisper-LICENSE.txt e Silero-LICENSE.txt.
+https://github.com/AlexWintersky/WInterTranslate
