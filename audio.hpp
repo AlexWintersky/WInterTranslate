@@ -52,6 +52,29 @@ inline std::vector<Endpoint> endpoints()
     }
     return list;
 }
+// At the time limit, look back for a quiet boundary. Keep the remainder
+// for the next block so no speech is duplicated or discarded.
+inline size_t subtitleBoundary(const std::vector<float> &audio, int minimum)
+{
+    constexpr int frame = 320;
+    int end = (int)audio.size();
+    int begin = std::max({minimum, end * 3 / 4, end - 16000, frame});
+    float best = 0.000006f;
+    int cut = end;
+    for (int i = end - frame; i >= begin; i -= frame)
+    {
+        float power = 0;
+        for (int j = i - frame; j < i + frame; ++j)
+            power += audio[j] * audio[j];
+        power /= 2 * frame;
+        if (power < best)
+        {
+            best = power;
+            cut = i;
+        }
+    }
+    return cut;
+}
 template <class Submit, class Meter, class Ready>
 void capture(const Endpoint &ep, Submit submit, Meter meter, Ready ready, const std::atomic<bool> &done)
 {
@@ -104,10 +127,13 @@ void capture(const Endpoint &ep, Submit submit, Meter meter, Ready ready, const 
             quiet = voiced ? 0 : quiet + 1;
             if ((quiet >= silence && (int)speech.size() >= minimum) || (int)speech.size() >= maximum)
             {
+                size_t cut = quiet >= silence ? speech.size() : subtitleBoundary(speech, minimum);
+                std::vector<float> next(speech.begin() + cut, speech.end());
+                speech.resize(cut);
                 submit(std::move(speech));
-                speech.clear();
+                speech = std::move(next);
                 pre.clear();
-                quiet = 0;
+                quiet = std::min(quiet, (int)speech.size() / 320);
             }
         }
         else

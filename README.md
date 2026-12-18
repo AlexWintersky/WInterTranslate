@@ -12,6 +12,12 @@ Transcreva no idioma original ou traduza para inglês. A legenda acompanha o ví
 
 </div>
 
+## Novidades da [versão 1.1.0](CHANGELOG.md)
+
+O WinterTranslate procura pausas próximas ao limite de cada bloco para evitar cortar palavras. O idioma de entrada selecionado aparece na janela durante a captura.
+
+O **instalador para Windows** usa Whisper. A [edição CUDA para desenvolvedores](BUILD.md#edição-local-cuda) também oferece tradução para inglês com Gemma 4.
+
 ## Primeiros passos
 
 1. Abra **WinterTranslate-Setup-x64.exe** e selecione **Small** para começar. O instalador baixa somente o modelo escolhido, verifica seu SHA-256 e prepara os arquivos para Windows ML. O processamento de áudio funciona offline.
@@ -81,7 +87,15 @@ A prévia do painel acompanha os ajustes. Clique em **Prévia** para ver a anima
 
 **Aparecem frases durante música ou barulho.** Em **Ritmo → Filtro de voz**, use **Forte**. O detector de voz analisa o áudio antes do Whisper. A opção Equilibrado preserva mais diálogos. O modo Forte pode perder falas curtas, distantes ou sussurradas. Voz cantada, conversas ao fundo e sons parecidos com fala ainda podem gerar texto incorreto.
 
-**A legenda atrasa.** Espere o carregamento inicial. Comece com áudio mínimo de 0,4 s, máximo de 2 s, pausa de 0,3 s e cinco linhas. Cada linha permanece por pelo menos 4 s após sua última palavra e desaparece gradualmente. Se todas as linhas estiverem ocupadas, a próxima espera espaço. Para reduzir a fila, aumente o número de linhas ou diminua a leitura mínima. Blocos curtos demais podem cortar palavras. Se o Whisper inventar o fim de uma frase, experimente blocos de 3 a 4 segundos e fixe o idioma falado. O filtro de voz não corrige erros de reconhecimento dentro de uma fala.
+**A legenda atrasa.** Espere o carregamento inicial. Comece com áudio mínimo de 0,4 s, máximo de 2 s, pausa de 0,3 s e cinco linhas. Cada linha permanece por pelo menos 4 s após sua última palavra e desaparece gradualmente. Se todas as linhas estiverem ocupadas, a próxima espera espaço. Para reduzir a fila, aumente o número de linhas ou diminua a leitura mínima.
+
+**A tradução muda o sentido ou inventa o fim de uma frase.** Para fala contínua em português, experimente **Idioma falado → Português** e **Ritmo → Áudio máximo → 4,8 s**. Uma pausa de 0,3 s ainda encerra o bloco mais cedo. No limite, o app procura um ponto silencioso no último trecho e guarda o restante para a próxima legenda. Blocos maiores podem aumentar o atraso durante falas sem pausa.
+
+Use **Original** para conferir o que o Whisper entendeu. **English** usa a tradução direta do Whisper. Se você trocar de série, confira o idioma na barra de status depois de aplicar os ajustes. Um idioma fixado para uma chamada anterior pode distorcer as legendas.
+
+**Séries turcas na edição CUDA.** Selecione **Türkçe** em **Idioma falado** e **English · Gemma 4** em **Legendas**. O Whisper transcreve o turco e o Gemma traduz o texto para inglês localmente. Esse modo usa mais memória de vídeo e espera a transcrição do bloco antes de começar a tradução. Para comparar, volte para **English**. Se uma fala já sair errada em **Original**, o tradutor pode repetir o erro.
+
+O modo com Gemma requer o modelo GGUF e o llama-server configurados na edição CUDA. O instalador público oferece **Original** e **English**. Com português selecionado na entrada e na saída, a edição CUDA transcreve diretamente.
 
 **O volume não se mexe.** Confirme a saída usada pelo programa que está reproduzindo o som. No VB-CABLE, selecione **CABLE Input** para capturar a saída ou **CABLE Output** como entrada. Clique em **Atualizar canais** após conectar um dispositivo.
 

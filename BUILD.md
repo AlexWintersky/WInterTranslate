@@ -43,7 +43,7 @@ Execute `upload.bat` após revisar o código, o README e a pasta dist. A primeir
 
 A segunda confirmação publica o instalador e seu SHA-256 como arquivos de uma release. Com GitHub CLI autenticado, o script cria a versão pelo terminal. Sem ele, abre a página de criação da release e a pasta dist para anexar os dois arquivos. O link de download no README passa a funcionar quando a release pública mais recente inclui o nome exato do instalador.
 
-A primeira tag sugerida é v1.0.0. Atualize a variável tag de upload.bat a cada release. O pacote não possui assinatura Authenticode. Se assinar uma versão no futuro, adapte antes o leitor de conteúdo anexado ao executável e recalcule o SHA-256.
+Antes de cada release, atualize a versão em `product.rc`, a variável `tag` de `upload.bat` e as notas de `CHANGELOG.md`. Recompile e execute `upload.bat --check` para validar os arquivos, a versão e o SHA-256 sem publicar. O pacote não possui assinatura Authenticode. Se assinar uma versão no futuro, adapte antes o leitor de conteúdo anexado ao executável e recalcule o SHA-256.
 
 ## Edição local CUDA
 

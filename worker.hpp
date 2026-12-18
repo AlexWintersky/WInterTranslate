@@ -2,6 +2,7 @@
 #include "audio.hpp"
 #include "translate.hpp"
 #include "voice.hpp"
+inline constexpr wchar_t gemmaEnglish[] = L"English · Gemma 4";
 #ifdef WT_PUBLIC
 #include "winml.hpp"
 #else
@@ -66,6 +67,16 @@ inline int worker(HWND ui, bool allowCPU=false)
         W target = setting(L"Target", L"English"), device = setting(L"Device");
         bool english = _wcsicmp(target.c_str(), L"English") == 0;
         bool direct = english || target == L"Original";
+#ifndef WT_PUBLIC
+        if (target == gemmaEnglish)
+        {
+            target = L"English";
+            direct = number(L"Spoken", 0) == 1;
+        }
+        // If the user already selected Portuguese audio, keep the actual words.
+        if (number(L"Spoken", 0) == 9 && (target == L"Português (Brasil)" ||
+            target == L"Português" || target == L"pt-BR")) direct = true;
+#endif
         W engine=L"CUDA";
         int filter=std::clamp(number(L"VoiceFilter",2),0,3);
 #ifdef WT_PUBLIC
@@ -149,7 +160,7 @@ inline int worker(HWND ui, bool allowCPU=false)
             if (!error.empty())
                 throw std::runtime_error(error);
         }
-        notify(ui, 1, L"Ouvindo · "+engine);
+        notify(ui, 1, L"Ouvindo · "+engine+(direct ? L"" : L" + Gemma 4"));
         for (;;)
         {
             std::vector<float> block;
@@ -173,8 +184,8 @@ inline int worker(HWND ui, bool allowCPU=false)
             W out = speech.infer(block, false);
             if (out.find_first_not_of(L" \r\n\t") == W::npos)
                 continue;
-            out = gemma.translate(out, target);
-            notify(ui, 2, out);
+            out = gemma.translate(out, target, speech.spoken);
+            if (!out.empty()) notify(ui, 2, out);
         }
     }
     catch (const std::exception &e)

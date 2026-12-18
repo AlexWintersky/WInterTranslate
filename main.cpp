@@ -62,6 +62,7 @@ ULONGLONG lastPeak = 0, lastSignal = 0;
 const W noSignal = L"Sem sinal · confira o canal de áudio";
 W gpuName;
 W state = L"Pausado", lastText, hotWarning;
+W listeningStatus = L"Ouvindo";
 std::vector<Endpoint> devices;
 std::atomic<bool> cancelScan = false;
 std::future<std::vector<OutputSignal>> scan;
@@ -508,7 +509,7 @@ void form()
     else if(SendMessage(item(Model),CB_GETITEMDATA,chosen,0)==4)selectIndex(Target,1);
 #else
     add(Target, WC_COMBOBOX, L"", CBS_DROPDOWN | WS_VSCROLL | CBS_AUTOHSCROLL);
-    for (auto lang : {L"English", L"Português (Brasil)", L"Español", L"Français", L"Deutsch", L"Italiano", L"Türkçe",
+    for (auto lang : {L"English", gemmaEnglish, L"Português (Brasil)", L"Español", L"Français", L"Deutsch", L"Italiano", L"Türkçe",
                       L"日本語", L"中文", L"Русский", L"한국어", L"العربية"})
         append(Target, lang);
     append(Target,L"Original");
@@ -1095,7 +1096,7 @@ LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM wp, LPARAM lp)
                 lastSignal = lastPeak;
                 if (state == noSignal)
                 {
-                    state = L"Ouvindo";
+                    state = listeningStatus;
                     update();
                 }
             }
@@ -1123,6 +1124,8 @@ LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             SetWindowTextW(h, (L"WinterTranslate · " + state.substr(0, 120)).c_str());
             if (s.find(L"Ouvindo") == 0)
             {
+                listeningStatus = state = s + L" · " + spokenNames[std::clamp(number(L"Spoken",0),0,16)];
+                SetWindowTextW(h, (L"WinterTranslate · " + state).c_str());
                 lastSignal = GetTickCount64();
                 flow.reset();
                 animate();
@@ -1239,7 +1242,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
             {
                 Gemma g;
                 g.start();
-                log << bytes(g.translate(text, argv[3])) << "\n";
+                W translated = g.translate(text, W(argv[3])==gemmaEnglish ? W(L"English") : W(argv[3]), speech.spoken);
+                if (translated.empty()) return 2;
+                log << bytes(translated) << "\n";
             }
             return text.empty() ? 2 : 0;
         }
