@@ -12,7 +12,13 @@ Transcreva no idioma original ou traduza para inglês. A legenda acompanha o ví
 
 </div>
 
-## Novidades da [versão 1.1.0](CHANGELOG.md)
+## Novidades da [versão 1.1.1](CHANGELOG.md)
+
+Com GPU dedicada, o app prepara o modelo ao abrir. A captura das legendas só começa ao clicar em **Iniciar legendas**. Pausar, trocar o idioma ou o dispositivo e ajustar o filtro ou o ritmo mantém os modelos na memória. Ao mudar de modelo Whisper, o app substitui apenas o modelo de reconhecimento.
+
+A edição CUDA carrega o Gemma 4 quando selecionado e o mantém disponível mesmo se você voltar à tradução direta. Para liberar a memória de vídeo, escolha **Sair** na bandeja do Windows. Sem GPU dedicada, a edição pública aguarda sua confirmação antes de usar a CPU.
+
+## Versão 1.1.0
 
 O WinterTranslate procura pausas próximas ao limite de cada bloco para evitar cortar palavras. O idioma de entrada selecionado aparece na janela durante a captura.
 

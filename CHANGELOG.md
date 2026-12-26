@@ -1,3 +1,10 @@
+# WinterTranslate 1.1.1
+
+- O carregamento na GPU começa quando o painel abre. A captura das legendas continua sob seu controle.
+- Pausar e retomar, trocar idiomas, ajustar o ritmo e mudar de dispositivo preservam os modelos carregados.
+- O aplicativo descarta resultados atrasados da configuração anterior. Trocar o modelo de reconhecimento substitui apenas o Whisper.
+- Na edição CUDA, o Gemma 4 permanece carregado após o primeiro uso. Para liberar a memória, use **Sair** na bandeja.
+
 # WinterTranslate 1.1.0
 
 ## Instalador para Windows x64

@@ -87,7 +87,16 @@ void showPanel()
 }
 extern CaptionFlow flow;
 void unlock(bool);
-void stop(bool normal = true)
+bool listening=false;
+ULONG_PTR requestId=0;
+void sendMode(EngineMode mode)
+{
+    requestId=(requestId & ~ULONG_PTR(3))+4+mode;
+    if(!SetPropW(panel,engineProperty,(HANDLE)requestId))
+        throw std::runtime_error("Falha ao configurar o motor");
+    listening=mode==Listening;
+}
+void shutdownEngine()
 {
     if (job)
     {
@@ -100,6 +109,15 @@ void stop(bool normal = true)
         CloseHandle(process);
         process = nullptr;
     }
+}
+void stop(bool normal = true)
+{
+    if(process)
+    {
+        try { sendMode(Paused); }
+        catch(...) { shutdownEngine(); }
+    }
+    listening=false;
     ShowWindow(overlay, SW_HIDE);
     KillTimer(panel, 2);
     lastText.clear();
@@ -115,37 +133,49 @@ void stop(bool normal = true)
     update();
 }
 void preview(const W &msg);
-void start()
+void animate();
+void start(bool preload=false)
 {
     try
     {
-        W args=L"--worker "+std::to_wstring((uintptr_t)panel);
-        W preparing=L"Preparando GPU…";
-#ifdef WT_PUBLIC
-        Hardware hw;
-        if(!hw.gpu)
+        if(process && WaitForSingleObject(process,0)!=WAIT_TIMEOUT) shutdownEngine();
+        if(!process)
         {
-            if (!confirmSlowMode(panel)) {state=L"Pausado";update();return;}
-            args+=L" --cpu-confirmed";
-            preparing=L"Preparando CPU…";
-        }
+            W args=L"--worker "+std::to_wstring((uintptr_t)panel);
+            Hardware hw;
+            if(!hw.gpu && preload) return;
+#ifdef WT_PUBLIC
+            if(!hw.gpu)
+            {
+                if(!confirmSlowMode(panel)) {state=L"Pausado";update();return;}
+                args+=L" --cpu-confirmed";
+            }
 #endif
-        job = makeJob();
-        process = launch(base() / L"WinterTranslate.exe", args, job);
-        preview(preparing);
-        state = preparing;
-        SetWindowTextW(item(Toggle), L"Pausar legendas");
+            sendMode(preload ? Preload : Listening);
+            job=makeJob();
+            process=launch(base()/L"WinterTranslate.exe",args,job);
+        }
+        else sendMode(preload ? Preload : Listening);
+        state=preload ? L"Preparando modelos…" : L"Iniciando captura…";
+        if(!preload)
+        {
+            flow.reset();
+            animate();
+            SetWindowTextW(item(Toggle), L"Pausar legendas");
+        }
         update();
     }
     catch (const winrt::hresult_error &e)
     {
         state=L"Falha ao consultar o hardware.";
         MessageBoxW(panel,e.message().c_str(),L"WinterTranslate",MB_ICONERROR);
+        shutdownEngine();
         stop(false);
     }
     catch (const std::exception &e)
     {
         state = utf(e.what());
+        shutdownEngine();
         stop(false);
         showPanel();
     }
@@ -677,7 +707,7 @@ void paint()
     RECT deviceRect{330,19,r.right-26,44};
     SelectObject(dc,font);SetTextColor(dc,muted);
     DrawTextW(dc,gpuName.c_str(),-1,&deviceRect,DT_RIGHT|DT_SINGLELINE|DT_END_ELLIPSIS);
-    draw(26, 50, (process || scan.valid() || hotWarning.empty()) ? state.substr(0, 51) : hotWarning, accent, font);
+    draw(26, 50, (listening || scan.valid() || hotWarning.empty()) ? state.substr(0, 51) : hotWarning, accent, font);
     const int start = r.right / 2 + 10, end = r.right - 26;
     draw(start, 50, L"Volume", muted, font);
     RECT rail{start + 78, 56, end, 63};
@@ -821,11 +851,8 @@ bool apply(bool restart)
     save(L"Accent", (int)accent);
     flow.dirty=true;
     if (restart && process && before!=engineSettings())
-    {
-        stop();
-        start();
-    }
-    else if (!process)
+        start(!listening);
+    else if (!listening)
         state = L"Ajustes salvos";
     update();
     return true;
@@ -842,7 +869,7 @@ void refreshMeter()
 }
 void idleLevel()
 {
-    if (process || !IsWindowVisible(panel) || IsIconic(panel))
+    if (listening || !IsWindowVisible(panel) || IsIconic(panel))
     {
         idleMeter.Reset();
         idleRow = -1;
@@ -888,7 +915,7 @@ void completeScan()
     std::vector<OutputSignal> results;
     try { results = scan.get(); }
     catch (const std::exception &e) { state = utf(e.what()); update(); return; }
-    if (cancelScan) { if (!process) state = L"Busca cancelada"; update(); return; }
+    if (cancelScan) { if (!listening) state = L"Busca cancelada"; update(); return; }
     bool opened = std::any_of(results.begin(), results.end(), [](auto &r){ return r.opened; });
     results.erase(std::remove_if(results.begin(), results.end(), [](auto &r){ return r.audible < 2; }),results.end());
     if (results.empty())
@@ -1031,11 +1058,11 @@ LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         {
             if (scan.valid()) cancelScan = true;
             selectIndex(ListenMode, LOWORD(wp) == Device ? 0 : 1);
-            if (process) apply(true);
+            if (listening) apply(true);
             return 0;
         }
         if (HIWORD(wp) == CBN_SELCHANGE && LOWORD(wp) == ListenMode && scan.valid()) cancelScan = true;
-        if (HIWORD(wp) == CBN_SELCHANGE && LOWORD(wp) == ListenMode && process)
+        if (HIWORD(wp) == CBN_SELCHANGE && LOWORD(wp) == ListenMode && listening)
         {
             apply(true);
             return 0;
@@ -1066,7 +1093,7 @@ LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             if (scan.valid()) cancelScan = true;
             if (id == Toggle)
             {
-                if (process)
+                if (listening)
                     stop();
                 else if (apply(false))
                     start();
@@ -1086,7 +1113,7 @@ LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         }
         return 0;
     case WM_APP + 2:
-        if (process)
+        if (listening && (ULONG_PTR)lp==requestId)
         {
             const int previousLevel = peakLevel;
             peakLevel = std::clamp((int)wp, 0, 100);
@@ -1111,7 +1138,7 @@ LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_COPYDATA: {
         auto p = (COPYDATASTRUCT *)lp;
-        if (!process || p->cbData < 2 || p->cbData > 65536 || p->cbData % 2)
+        if (!process || wp!=requestId || !p || p->cbData < 2 || p->cbData > 65536 || p->cbData % 2)
             return FALSE;
         W s((wchar_t *)p->lpData, p->cbData / 2 - 1);
         if (p->dwData==2 || p->dwData==4 || p->dwData==5)
@@ -1132,6 +1159,9 @@ LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             }
             if (p->dwData == 3)
             {
+                bool wasListening=listening;
+                stop(false);
+                if(!wasListening) { update(); return TRUE; }
                 showPanel();
                 MessageBoxW(panel,(s+L"\n\nConfira o modelo, o dispositivo e o driver. Clique em Iniciar para tentar novamente.").c_str(),L"WinterTranslate · Não foi possível continuar",MB_ICONERROR);
             }
@@ -1141,7 +1171,7 @@ LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     }
     case WM_HOTKEY:
         if (scan.valid()) cancelScan = true;
-        if (process)
+        if (listening)
             stop();
         else if (apply(false))
             start();
@@ -1162,6 +1192,7 @@ LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         {
             if (state.find(L"Ouvindo")==0 || state.find(L"Carregando") == 0)
                 state = L"O motor encerrou. Confira o dispositivo.";
+            shutdownEngine();
             stop(false);
             showPanel();
         }
@@ -1173,7 +1204,7 @@ LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         {
             HMENU menu = CreatePopupMenu();
             AppendMenu(menu, MF_STRING, 1, L"Abrir painel");
-            AppendMenu(menu, MF_STRING, 2, process ? L"Pausar" : L"Iniciar");
+            AppendMenu(menu, MF_STRING, 2, listening ? L"Pausar" : L"Iniciar");
             AppendMenu(menu, MF_STRING, 3, L"Sair");
             POINT p;
             GetCursorPos(&p);
@@ -1184,7 +1215,7 @@ LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM wp, LPARAM lp)
                 showPanel();
             if (cmd == 2)
             {
-                if (process)
+                if (listening)
                     stop();
                 else if (apply(false))
                     start();
@@ -1203,7 +1234,8 @@ LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_DESTROY:
         cancelScan = true;
-        stop();
+        shutdownEngine();
+        RemovePropW(h,engineProperty);
         UnregisterHotKey(h, 1);
         tray(NIM_DELETE);
         PostQuitMessage(0);
@@ -1310,6 +1342,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
     BOOL dark = TRUE;
     DwmSetWindowAttribute(panel, 20, &dark, sizeof(dark));
     showPanel();
+    start(true);
     MSG msg;
     while (GetMessage(&msg, nullptr, 0, 0) > 0)
     {

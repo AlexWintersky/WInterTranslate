@@ -11,9 +11,8 @@ struct Speech
     std::vector<ml::LearningModelSession> enc,kv,dec;
     int eot,sot,translate,transcribe,noTime,silence,languages;
     std::vector<std::string> vocab;
-    explicit Speech(Hardware selected=Hardware{}) : hw(std::move(selected))
+    explicit Speech(Hardware selected=Hardware{}, W chosen=setting(L"Whisper",L"small")) : hw(std::move(selected))
     {
-        auto chosen=setting(L"Whisper",L"small");
         const Variant *variant=nullptr;
         for(auto &v:variants)if(chosen==v.key)variant=&v;
         if(!variant) throw std::runtime_error("Modelo desconhecido");

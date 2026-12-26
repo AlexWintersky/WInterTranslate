@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0" || exit /b 1
 set "repo=AlexWintersky/WInterTranslate"
-set "tag=v1.1.0"
+set "tag=v1.1.1"
 set "files=.gitignore README.md CHANGELOG.md BUILD.md assets/painel.png assets/fonte.png assets/efeitos.png assets/ritmo.png assets/WinterTranslate.ico assets/speech-filter.onnx audio.hpp captions.hpp common.hpp hardware.hpp inference.cpp main.cpp models.hpp overlay.hpp product.rc routing.hpp studio.hpp translate.hpp voice.hpp winml.hpp worker.hpp build.cmd package.cmd upload.bat notices/LEIA-ME.txt notices/Whisper-LICENSE.txt notices/Silero-LICENSE.txt tools/convert.hpp tools/export_whisper.py tools/graphs.py tools/model_install.hpp tools/package.py tools/setup.cpp tools/test_captions.cpp tools/test_voice.cpp tools/voice_graph.py"
 git status --short || goto fail
 for %%F in (%files%) do if not exist "%%F" (
@@ -18,7 +18,7 @@ if not "%errorlevel%"=="1" exit /b 0
 git add -- %files% || goto fail
 git diff --cached --quiet -- %files%
 if errorlevel 1 (
-  git commit --only -m "WinterTranslate %tag%: improved speech boundaries, language status and optional Gemma translation" -- %files% || goto fail
+  git commit --only -m "WinterTranslate %tag%: keep speech and translation models resident" -- %files% || goto fail
 )
 git -c http.sslBackend=openssl push "https://github.com/%repo%.git" HEAD:refs/heads/main || goto fail
 echo Codigo publicado.

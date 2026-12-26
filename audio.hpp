@@ -75,8 +75,8 @@ inline size_t subtitleBoundary(const std::vector<float> &audio, int minimum)
     }
     return cut;
 }
-template <class Submit, class Meter, class Ready>
-void capture(const Endpoint &ep, Submit submit, Meter meter, Ready ready, const std::atomic<bool> &done)
+template <class Submit, class Meter, class Ready, class Stop>
+void capture(const Endpoint &ep, Submit submit, Meter meter, Ready ready, const Stop &done)
 {
     auto e = enumerator();
     ComPtr<IMMDevice> dev;
